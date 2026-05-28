@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Invalid Leads Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --bg:       #f5f6fa;
+  --surface:  #ffffff;
+  --surface2: #f0f2f8;
+  --border:   #e2e5ef;
+  --border2:  #d0d5e8;
+  --text:     #1a1f36;
+  --sub:      #4a5578;
+  --muted:    #8b93b0;
+  --blue:     #2563eb;
+  --blue-lt:  #eff4ff;
+  --blue-bd:  #bfcffe;
+  --green:    #059669;
+  --green-lt: #ecfdf5;
+  --green-bd: #a7f3d0;
+  --amber:    #d97706;
+  --amber-lt: #fffbeb;
+  --amber-bd: #fde68a;
+  --red:      #dc2626;
+  --red-lt:   #fef2f2;
+  --red-bd:   #fecaca;
+  --purple:   #7c3aed;
+  --purple-lt:#faf5ff;
+  --purple-bd:#ddd6fe;
+  --radius:   12px;
+}
+
+body{
+  font-family:'Geist',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  font-size:14px;
+}
+
+/* ── LAYOUT ── */
+.app{max-width:1280px;margin:0 auto;padding:28px 24px 80px;}
+
+/* ── SYNC BAR ── */
+.sync-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:10px 16px;
+  margin-bottom:20px;
+  font-size:12px;color:var(--sub);
+  gap:12px;flex-wrap:wrap;
+}
+.sync-left{display:flex;align-items:center;gap:8px;}
+.sync-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:#ccc;flex-shrink:0;
+  transition:background .3s;
+}
+.sync-dot.live{background:var(--green);box-shadow:0 0 0 3px rgba(5,150,105,.15);}
+.sync-dot.connecting{background:var(--amber);animation:pulse 1s infinite;}
+.sync-dot.error{background:var(--red);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.sync-label{font-weight:500;color:var(--text);}
+.sync-users{display:flex;gap:4px;flex-wrap:wrap;}
+.user-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--blue-lt);border:1px solid var(--blue-bd);
+  border-radius:20px;padding:3px 10px;
+  font-size:11px;font-weight:500;color:var(--blue);
+}
+.user-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px rgba(5,150,105,.2);}
+
+/* ── HEADER ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:14px;margin-bottom:20px;
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-icon{
+  width:42px;height:42px;border-radius:10px;
+  background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 100%);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(37,99,235,.3);
+}
+.brand-icon svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.brand-text h1{font-size:16px;font-weight:700;letter-spacing:-.3px;}
+.brand-text p{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.5px;}
+
+.header-right{display:flex;align-items:center;gap:10px;}
+
+.user-select{
+  appearance:none;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:8px 14px;
+  font-size:13px;font-weight:500;
+  color:var(--text);cursor:pointer;
+  font-family:'Geist',sans-serif;outline:none;
+  transition:border-color .15s;
+  min-width:140px;
+}
+.user-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+
+/* ── ALERTS ── */
+.alerts{margin-bottom:20px;}
+.alerts-head{
+  font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.7px;color:var(--muted);
+  margin-bottom:8px;
+  display:flex;align-items:center;gap:10px;
+}
+.alerts-head::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.alert-item{
+  display:flex;align-items:flex-start;gap:12px;
+  background:var(--amber-lt);
+  border:1px solid var(--amber-bd);
+  border-left:3px solid var(--amber);
+  border-radius:8px;padding:12px 14px;margin-bottom:8px;
+  animation:drop .2s ease;
+}
+@keyframes drop{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:4px;flex-shrink:0;}
+.alert-body{flex:1;}
+.alert-lead{font-size:13px;font-weight:600;color:#92400e;}
+.alert-desc{font-size:12px;color:#b45309;margin-top:3px;line-height:1.5;}
+.alert-x{background:transparent;border:none;color:#b45309;cursor:pointer;font-size:18px;opacity:.5;transition:opacity .15s;line-height:1;padding:0 4px;border-radius:4px;}
+.alert-x:hover{opacity:1;background:rgba(0,0,0,.06);}
+.no-alerts{
+  font-size:12px;color:var(--muted);
+  display:flex;align-items:center;gap:8px;padding:6px 0;
+}
+.no-alerts::before{content:'✓';color:var(--green);font-weight:700;}
+
+/* ── WEEK TABS ── */
+.weeks-wrap{
+  display:flex;align-items:flex-end;gap:2px;
+  overflow-x:auto;scrollbar-width:none;
+  border-bottom:2px solid var(--border);
+  padding-bottom:0;
+}
+.weeks-wrap::-webkit-scrollbar{display:none;}
+.wtab{
+  display:flex;align-items:center;gap:7px;
+  padding:9px 16px;
+  font-size:12px;font-weight:500;color:var(--muted);
+  border:1px solid transparent;border-bottom:none;
+  border-radius:8px 8px 0 0;
+  cursor:pointer;white-space:nowrap;
+  transition:all .12s;background:transparent;
+  font-family:'Geist',sans-serif;
+}
+.wtab:hover{color:var(--sub);background:var(--surface2);}
+.wtab.active{
+  color:var(--text);background:var(--surface);
+  border-color:var(--border);border-bottom-color:var(--surface);
+  position:relative;bottom:-2px;font-weight:600;
+}
+.wdot{width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:all .2s;}
+.wcount{
+  font-size:10px;background:var(--surface2);border-radius:20px;
+  padding:2px 7px;color:var(--muted);font-weight:600;
+}
+.wtab.active .wcount{background:var(--blue);color:#fff;}
+
+/* ── PANEL ── */
+.panel{
+  display:none;
+  background:var(--surface);
+  border:1px solid var(--border);border-top:none;
+  border-radius:0 0 14px 14px;
+  padding:20px;
+  animation:fade .12s;
+}
+@keyframes fade{from{opacity:0;}to{opacity:1;}}
+.panel.active{display:block;}
+
+.banner{
+  display:flex;align-items:center;gap:10px;
+  border-radius:8px;padding:10px 14px;
+  font-size:13px;font-weight:500;margin-bottom:16px;
+  border-left-width:3px;border-left-style:solid;
+}
+.banner.ok    {background:var(--green-lt); border-color:var(--green);  color:#065f46;border:1px solid var(--green-bd);border-left:3px solid var(--green);}
+.banner.warn  {background:var(--amber-lt); border-color:var(--amber);  color:#92400e;border:1px solid var(--amber-bd);border-left:3px solid var(--amber);}
+.banner.danger{background:var(--red-lt);   border-color:var(--red);    color:#991b1b;border:1px solid var(--red-bd);border-left:3px solid var(--red);}
+.banner.empty {background:var(--surface2); border-color:var(--border); color:var(--muted);border:1px solid var(--border);border-left:3px solid var(--border2);}
+
+.panel-top{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;margin-bottom:14px;
+}
+.stats{display:flex;gap:6px;flex-wrap:wrap;}
+.stat-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:20px;padding:5px 12px;
+  font-size:12px;color:var(--sub);
+}
+.stat-pill strong{font-weight:600;color:var(--text);}
+.stat-pill.ok strong{color:var(--green);}
+.stat-pill.warn strong{color:var(--amber);}
+.sdot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+.btn-add{
+  display:flex;align-items:center;gap:7px;
+  background:var(--blue);
+  border:none;border-radius:8px;
+  padding:9px 18px;font-size:13px;font-weight:600;
+  color:#fff;cursor:pointer;
+  font-family:'Geist',sans-serif;
+  box-shadow:0 1px 4px rgba(37,99,235,.25);
+  transition:all .12s;
+}
+.btn-add:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.3);}
+.btn-add:active{transform:none;box-shadow:none;}
+
+/* ── TABLE ── */
+.tbl-wrap{border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+
+thead tr{background:var(--surface2);}
+th{
+  padding:10px 14px;text-align:left;
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.6px;color:var(--muted);
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+
+td{padding:0;border-bottom:1px solid var(--border);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+
+/* Row colors — readable on white */
+tr.r-open:hover td{background:#f8f9ff;}
+tr.r-review td    {background:#faf5ff;}
+tr.r-review:hover td{background:#f3ebff;}
+tr.r-alert td     {background:#fffceb;}
+tr.r-alert:hover td{background:#fff8d6;}
+tr.r-client td    {background:#f0fdf9;}
+tr.r-client:hover td{background:#dcfce7;}
+tr.r-absorbed td  {background:#fef8f8;}
+tr.r-absorbed:hover td{background:#fee2e2;}
+
+/* ── INPUTS ── */
+td input[type=text],td input[type=email],td textarea{
+  width:100%;
+  background:transparent;
+  border:none;outline:none;
+  color:var(--text);
+  font-size:13px;
+  font-family:'Geist',sans-serif;
+  padding:12px 14px;
+  resize:none;
+  line-height:1.6;
+  display:block;
+  transition:background .1s;
+}
+td input::placeholder,td textarea::placeholder{color:var(--muted);}
+td input:focus,td textarea:focus{background:rgba(37,99,235,.04);outline:none;}
+td textarea{min-height:60px;max-height:120px;}
+
+/* bigger click target on email/supplier inputs */
+td input[type=email],td input[type=text]{min-height:48px;}
+
+.c-email   {width:17%;}
+.c-supplier{width:11%;}
+.c-sc      {width:25%;}
+.c-sr      {width:25%;}
+.c-status  {width:16%;}
+.c-del     {width:4%;text-align:center;}
+
+.status-wrap{padding:10px 10px;}
+.status-select{
+  appearance:none;width:100%;
+  border-radius:20px;padding:7px 10px;
+  font-size:11px;font-weight:600;cursor:pointer;
+  border:1px solid transparent;
+  font-family:'Geist',sans-serif;outline:none;
+  text-align:center;transition:all .15s;
+}
+.s-open    {background:var(--blue-lt);  color:var(--blue);  border-color:var(--blue-bd);}
+.s-review  {background:var(--purple-lt);color:var(--purple);border-color:var(--purple-bd);}
+.s-client  {background:var(--green-lt); color:var(--green); border-color:var(--green-bd);}
+.s-absorbed{background:var(--red-lt);   color:var(--red);   border-color:var(--red-bd);}
+.status-select option{background:#fff;color:var(--text);}
+
+.btn-del{
+  border:none;background:transparent;
+  color:var(--muted);cursor:pointer;
+  font-size:16px;padding:10px 8px;border-radius:6px;
+  transition:all .12s;line-height:1;display:block;width:100%;
+}
+.btn-del:hover{background:var(--red-lt);color:var(--red);}
+
+.empty-row td{
+  text-align:center;padding:44px 20px;
+  color:var(--muted);font-size:13px;
+}
+
+.week-foot{margin-top:10px;font-size:11px;color:var(--muted);}
+
+/* ── WHO IS EDITING indicator ── */
+td.being-edited{position:relative;}
+td.being-edited::after{
+  content:attr(data-editor);
+  position:absolute;top:2px;right:4px;
+  font-size:9px;font-weight:600;
+  color:var(--blue);background:var(--blue-lt);
+  border:1px solid var(--blue-bd);
+  border-radius:4px;padding:1px 5px;
+  pointer-events:none;opacity:.85;
+}
+
+/* ── FIREBASE STATUS TOAST ── */
+#fb-toast{
+  position:fixed;bottom:20px;right:20px;z-index:100;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:10px 16px;
+  font-size:12px;font-weight:500;color:var(--sub);
+  box-shadow:0 4px 20px rgba(0,0,0,.1);
+  transform:translateY(80px);opacity:0;
+  transition:all .25s;pointer-events:none;
+  display:flex;align-items:center;gap:8px;
+}
+#fb-toast.show{transform:none;opacity:1;}
+
+@media(max-width:700px){
+  .c-supplier{display:none;}
+  .app{padding:14px 12px 60px;}
+  .brand-text p{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </div>
+    <div class="brand-text">
+      <h1>Invalid Leads Tracker</h1>
+      <p>Live sync · Sales &amp; Purchasing</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <select class="user-select" id="userSelect" onchange="onUserChange()">
+      <option value="">Select user...</option>
+      <option value="Lidor">Lidor</option>
+      <option value="Omer">Omer</option>
+      <option value="Sales 1">Sales 1</option>
+      <option value="Sales 2">Sales 2</option>
+      <option value="Sales 3">Sales 3</option>
+      <option value="Purchasing 1">Purchasing 1</option>
+      <option value="Purchasing 2">Purchasing 2</option>
+      <option value="Finance 1">Finance 1</option>
+      <option value="Finance 2">Finance 2</option>
+      <option value="Manager">Manager</option>
+    </select>
+  </div>
+</div>
+
+<!-- SYNC BAR -->
+<div class="sync-bar">
+  <div class="sync-left">
+    <div class="sync-dot connecting" id="syncDot"></div>
+    <span class="sync-label" id="syncLabel">Connecting to Firebase...</span>
+  </div>
+  <div class="sync-users" id="activeUsersList"></div>
+</div>
+
+<!-- ALERTS -->
+<div class="alerts">
+  <div class="alerts-head">Conflict Alerts</div>
+  <div id="alertsList"></div>
+</div>
+
+<!-- TABS + PANELS -->
+<div class="weeks-wrap" id="weeksBar"></div>
+<div id="panelsWrap"></div>
+
+</div>
+
+<!-- TOAST -->
+<div id="fb-toast">
+  <span id="fb-toast-icon"></span>
+  <span id="fb-toast-msg"></span>
+</div>
+
+<!-- Firebase SDK v9 compat -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ════════════════════════════════════════════
+//  FIREBASE CONFIG — replace with your project
+// ════════════════════════════════════════════
+const FB_CONFIG = {
+  apiKey:            "AIzaSyAJ6cjt1BqXZN4l-v5xzor1xK6Tt7VD2BA",
+  authDomain:        "comments-7c044.firebaseapp.com",
+  databaseURL:       "https://comments-7c044-default-rtdb.firebaseio.com",
+  projectId:         "comments-7c044",
+  storageBucket:     "comments-7c044.firebasestorage.app",
+  messagingSenderId: "451406745506",
+  appId:             "1:451406745506:web:8ffd77525a22ec37a66cfb"
+};
+
+firebase.initializeApp(FB_CONFIG);
+const db = firebase.database();
+
+// ════════════════════════════════════════════
+//  APP STATE
+// ════════════════════════════════════════════
+const WEEKS   = 8;
+const STATUSES = [
+  {v:'open',     l:'Open',                 cls:'s-open'},
+  {v:'review',   l:'In Review',            cls:'s-review'},
+  {v:'client',   l:'Closed — Client paid', cls:'s-client'},
+  {v:'absorbed', l:'Closed — We absorbed', cls:'s-absorbed'},
+];
+
+let store      = {};   // { weekKey: { leadId: leadObj } }
+let activeWeek = '';
+let dismissed  = new Set();
+let mySessionId = 'user_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+
+// Restore user from localStorage
+const savedUser = localStorage.getItem('ilt_user') || '';
+
+// ════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════
+let toastTimer;
+function toast(msg, icon='💾'){
+  const t = document.getElementById('fb-toast');
+  document.getElementById('fb-toast-icon').textContent = icon;
+  document.getElementById('fb-toast-msg').textContent  = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ════════════════════════════════════════════
+//  SYNC STATUS
+// ════════════════════════════════════════════
+function setSyncStatus(state){
+  const dot   = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  dot.className = 'sync-dot ' + state;
+  if(state==='live')        label.textContent = 'Live — synced across all users';
+  else if(state==='connecting') label.textContent = 'Connecting to Firebase...';
+  else if(state==='error')  label.textContent = 'Connection lost — retrying...';
+}
+
+// ════════════════════════════════════════════
+//  PRESENCE — who is online
+// ════════════════════════════════════════════
+function onUserChange(){
+  const name = document.getElementById('userSelect').value;
+  localStorage.setItem('ilt_user', name);
+  updatePresence(name);
+}
+
+function updatePresence(name){
+  if(!name) return;
+  const ref = db.ref('presence/' + mySessionId);
+  ref.set({ name, ts: Date.now() });
+  ref.onDisconnect().remove();
+}
+
+function watchPresence(){
+  db.ref('presence').on('value', snap => {
+    const val = snap.val() || {};
+    const now = Date.now();
+    const active = Object.values(val).filter(u => now - u.ts < 30000);
+    const el = document.getElementById('activeUsersList');
+    if(!active.length){ el.innerHTML = ''; return; }
+    el.innerHTML = active.map(u =>
+      `<div class="user-badge"><span class="user-badge-dot"></span>${esc(u.name)}</div>`
+    ).join('');
+  });
+  // Ping every 15s to stay alive
+  setInterval(() => {
+    const name = document.getElementById('userSelect').value;
+    if(name) db.ref('presence/' + mySessionId + '/ts').set(Date.now());
+  }, 15000);
+}
+
+// ════════════════════════════════════════════
+//  FIREBASE REALTIME LISTENERS
+// ════════════════════════════════════════════
+const OFF_RANGE = [];
+for(let i=-(WEEKS-1);i<=0;i++) OFF_RANGE.push(i);
+
+function weekKey(off){
+  const d=new Date();
+  d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);
+  const y=d.getFullYear();
+  const jan=new Date(y,0,1);
+  const w=Math.ceil((((d-jan)/86400000)+jan.getDay()+1)/7);
+  return `${y}-W${String(w).padStart(2,'0')}`;
+}
+
+function weekDates(off){
+  const d=new Date();
+  d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);
+  const e=new Date(d); e.setDate(e.getDate()+6);
+  const f=x=>`${x.getDate()}/${x.getMonth()+1}`;
+  return `${f(d)} – ${f(e)}`;
+}
+
+function initFirebase(){
+  setSyncStatus('connecting');
+
+  OFF_RANGE.forEach(i => {
+    const wk = weekKey(i);
+    db.ref('leads/' + wk).on('value', snap => {
+      store[wk] = snap.val() || {};
+      render();
+      setSyncStatus('live');
+    }, err => {
+      console.error(err);
+      setSyncStatus('error');
+    });
+  });
+
+  watchPresence();
+
+  // Restore user
+  if(savedUser){
+    const sel = document.getElementById('userSelect');
+    sel.value = savedUser;
+    updatePresence(savedUser);
+  }
+}
+
+// ════════════════════════════════════════════
+//  CRUD — all writes go to Firebase
+// ════════════════════════════════════════════
+function getUser(){ return document.getElementById('userSelect').value || 'Unknown'; }
+
+function today(){
+  const d=new Date();
+  return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+}
+
+function newLeadId(){
+  return 'lead_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+}
+
+function addLead(wk){
+  const user = getUser();
+  if(!user || user===''){
+    alert('Please select a user first.');
+    return;
+  }
+  const id   = newLeadId();
+  const lead = {
+    id, email:'', supplier:'', supplierComment:'', salesComment:'',
+    status:'open', updatedBy: user, updatedAt: today()
+  };
+  db.ref(`leads/${wk}/${id}`).set(lead);
+  toast('Lead added', '＋');
+}
+
+function updateLead(wk, id, field, val){
+  const user = getUser();
+  const updates = {};
+  updates[field]      = val;
+  updates.updatedBy   = user;
+  updates.updatedAt   = today();
+  db.ref(`leads/${wk}/${id}`).update(updates);
+}
+
+function deleteLead(wk, id){
+  if(!confirm('Delete this lead?')) return;
+  db.ref(`leads/${wk}/${id}`).remove();
+  toast('Lead removed', '×');
+}
+
+// ════════════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════════════
+function leadsArr(wk){
+  const obj = store[wk] || {};
+  return Object.values(obj);
+}
+
+function rowCls(l){
+  if(l.status==='client')   return 'r-client';
+  if(l.status==='absorbed') return 'r-absorbed';
+  if(l.status==='review')   return 'r-review';
+  if(l.supplierComment&&l.salesComment) return 'r-alert';
+  return 'r-open';
+}
+
+function isAlert(l){ return l.status==='open' && l.supplierComment && l.salesComment; }
+
+function refreshAlerts(){
+  const all = [];
+  Object.entries(store).forEach(([wk, obj]) => {
+    Object.values(obj||{}).forEach(l => {
+      const k = `${wk}-${l.id}`;
+      if(!dismissed.has(k) && isAlert(l)) all.push({key:k, l});
+    });
+  });
+  const el = document.getElementById('alertsList');
+  if(!all.length){
+    el.innerHTML = '<div class="no-alerts">No active conflicts — all clear</div>';
+    return;
+  }
+  el.innerHTML = all.map(a => `
+    <div class="alert-item">
+      <div class="alert-dot"></div>
+      <div class="alert-body">
+        <div class="alert-lead">${esc(a.l.email)||'(no email)'} — ${esc(a.l.supplier)||'(no supplier)'}</div>
+        <div class="alert-desc">Both sides responded. Supplier: "<strong>${esc(a.l.supplierComment).slice(0,80)}</strong>" · Needs decision.</div>
+      </div>
+      <button class="alert-x" onclick="dismissed.add('${a.key}');refreshAlerts()">×</button>
+    </div>`).join('');
+}
+
+function refreshStats(wk){
+  const el = document.getElementById(`stats-${wk}`); if(!el) return;
+  const ls  = leadsArr(wk);
+  const open   = ls.filter(l=>l.status==='open').length;
+  const rev    = ls.filter(l=>l.status==='review').length;
+  const closed = ls.filter(l=>l.status==='client'||l.status==='absorbed').length;
+  el.innerHTML = `
+    <div class="stat-pill"><div class="sdot" style="background:#94a3b8"></div>Total <strong>${ls.length}</strong></div>
+    <div class="stat-pill warn"><div class="sdot" style="background:var(--amber)"></div>Open <strong>${open}</strong></div>
+    <div class="stat-pill" style="color:var(--purple)"><div class="sdot" style="background:var(--purple)"></div>Review <strong>${rev}</strong></div>
+    <div class="stat-pill ok"><div class="sdot" style="background:var(--green)"></div>Closed <strong>${closed}</strong></div>`;
+}
+
+function bannerHTML(wk){
+  const ls = leadsArr(wk);
+  if(!ls.length) return `<div class="banner empty" id="banner-${wk}">No invalid leads logged this week.</div>`;
+  const alerts = ls.filter(isAlert).length;
+  const open   = ls.filter(l=>l.status==='open').length;
+  const closed = ls.filter(l=>l.status==='client'||l.status==='absorbed').length;
+  if(alerts) return `<div class="banner danger" id="banner-${wk}">⚡ ${alerts} lead${alerts>1?'s':''} waiting for a decision — re-contact supplier or close.</div>`;
+  if(open)   return `<div class="banner warn" id="banner-${wk}">${open} open · ${closed} closed out of ${ls.length}</div>`;
+  return `<div class="banner ok" id="banner-${wk}">All ${ls.length} leads resolved this week.</div>`;
+}
+
+function rowHTML(wk, l){
+  const stOpts = STATUSES.map(s =>
+    `<option value="${s.v}"${l.status===s.v?' selected':''}>${s.l}</option>`).join('');
+  const stCls = (STATUSES.find(s=>s.v===l.status)||STATUSES[0]).cls;
+  return `<tr id="row-${l.id}" class="${rowCls(l)}">
+    <td class="c-email">
+      <input type="email" value="${esc(l.email)}" placeholder="email@domain.com"
+        onchange="updateLead('${wk}','${l.id}','email',this.value)"/>
+    </td>
+    <td class="c-supplier">
+      <input type="text" value="${esc(l.supplier)}" placeholder="Supplier"
+        onchange="updateLead('${wk}','${l.id}','supplier',this.value)"/>
+    </td>
+    <td class="c-sc">
+      <textarea placeholder="Why supplier didn't credit — paste their comment here..."
+        onchange="updateLead('${wk}','${l.id}','supplierComment',this.value)">${esc(l.supplierComment)}</textarea>
+    </td>
+    <td class="c-sr">
+      <textarea placeholder="Sales response — what the client said, any update..."
+        onchange="updateLead('${wk}','${l.id}','salesComment',this.value)">${esc(l.salesComment)}</textarea>
+    </td>
+    <td class="c-status status-wrap">
+      <select id="sc-${l.id}" class="status-select ${stCls}"
+        onchange="updateLead('${wk}','${l.id}','status',this.value)">${stOpts}</select>
+    </td>
+    <td class="c-del">
+      <button class="btn-del" onclick="deleteLead('${wk}','${l.id}')">×</button>
+    </td>
+  </tr>`;
+}
+
+function render(){
+  // Save scroll / focus state
+  const focused  = document.activeElement;
+  const focusId  = focused && focused.tagName !== 'BODY' ? focused.id : null;
+
+  document.getElementById('weeksBar').innerHTML = OFF_RANGE.map(i => {
+    const wk  = weekKey(i);
+    const ls  = leadsArr(wk);
+    const cnt = ls.length ? ` <span class="wcount">${ls.length}</span>` : '';
+    const lbl = i===0 ? 'This week' : i===-1 ? 'Last week' : weekDates(i);
+    return `<div class="wtab${wk===activeWeek?' active':''}" data-week="${wk}" onclick="switchTab('${wk}')">
+      <span class="wdot"></span>${lbl}${cnt}
+    </div>`;
+  }).join('');
+
+  document.getElementById('panelsWrap').innerHTML = OFF_RANGE.map(i => {
+    const wk   = weekKey(i);
+    const ls   = leadsArr(wk);
+    const rows = ls.length
+      ? ls.map(l => rowHTML(wk, l)).join('')
+      : `<tr class="empty-row"><td colspan="6">No leads yet — click "+ Add Lead" to start</td></tr>`;
+    const open   = ls.filter(l=>l.status==='open').length;
+    const rev    = ls.filter(l=>l.status==='review').length;
+    const closed = ls.filter(l=>l.status==='client'||l.status==='absorbed').length;
+    return `<div class="panel${wk===activeWeek?' active':''}" id="panel-${wk}">
+      ${bannerHTML(wk)}
+      <div class="panel-top">
+        <div class="stats" id="stats-${wk}">
+          <div class="stat-pill"><div class="sdot" style="background:#94a3b8"></div>Total <strong>${ls.length}</strong></div>
+          <div class="stat-pill warn"><div class="sdot" style="background:var(--amber)"></div>Open <strong>${open}</strong></div>
+          <div class="stat-pill" style="color:var(--purple)"><div class="sdot" style="background:var(--purple)"></div>Review <strong>${rev}</strong></div>
+          <div class="stat-pill ok"><div class="sdot" style="background:var(--green)"></div>Closed <strong>${closed}</strong></div>
+        </div>
+        <button class="btn-add" onclick="addLead('${wk}')">＋ Add Lead</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="c-email">Email</th>
+            <th class="c-supplier">Supplier</th>
+            <th class="c-sc">Supplier comment</th>
+            <th class="c-sr">Sales response</th>
+            <th class="c-status">Status</th>
+            <th class="c-del"></th>
+          </tr></thead>
+          <tbody id="tbody-${wk}">${rows}</tbody>
+        </table>
+      </div>
+      <div class="week-foot">Week of ${weekDates(i)}</div>
+    </div>`;
+  }).join('');
+
+  refreshDots();
+  refreshAlerts();
+}
+
+function switchTab(wk){
+  activeWeek = wk;
+  document.querySelectorAll('.wtab').forEach(t  => t.classList.toggle('active', t.dataset.week===wk));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id===`panel-${wk}`));
+}
+
+function refreshDots(){
+  document.querySelectorAll('.wtab').forEach(t => {
+    const wk = t.dataset.week;
+    const ls = leadsArr(wk);
+    const hasAlerts = ls.some(isAlert);
+    const allDone   = ls.length>0 && ls.every(l=>l.status==='client'||l.status==='absorbed');
+    const dot = t.querySelector('.wdot');
+    if(dot){
+      dot.style.background  = hasAlerts ? 'var(--amber)' : allDone ? 'var(--green)' : 'var(--border2)';
+      dot.style.boxShadow   = hasAlerts ? '0 0 6px var(--amber)' : allDone ? '0 0 6px var(--green)' : 'none';
+    }
+  });
+}
+
+function esc(s){
+  return String(s||'')
+    .replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+    .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════
+activeWeek = weekKey(0);
+render(); // render empty shell first
+initFirebase();
+</script>
+</body>
+</html>
